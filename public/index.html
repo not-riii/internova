@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f1f6">
+  <title>Internova</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body class="device-selection-pending" data-device-view="">
+  <section class="device-chooser" id="device-chooser" aria-labelledby="device-chooser-title">
+    <div class="device-chooser-brand">
+      <img class="device-chooser-wordmark" src="images/internova-wordmark.png" alt="Internova — Internship Management System">
+      <img class="device-chooser-tagline" src="images/internova-tagline.png" alt="">
+    </div>
+    <div class="device-chooser-copy">
+      <p class="eyebrow">WELCOME TO INTERNOVA</p>
+      <h1 id="device-chooser-title">Phone or computer?</h1>
+      <p>Same pages either way. This only changes how the layout is packed.</p>
+    </div>
+    <div class="device-choice-grid" role="group" aria-label="Choose device layout">
+      <button class="device-choice-card" id="choose-mobile-device" type="button">
+        <span class="device-choice-icon" aria-hidden="true">▯</span>
+        <strong>Mobile user</strong>
+        <span>Stacked pages and bigger buttons</span>
+        <span class="device-choice-action">Use mobile view →</span>
+      </button>
+      <button class="device-choice-card" id="choose-computer-device" type="button">
+        <span class="device-choice-icon" aria-hidden="true">▣</span>
+        <strong>Computer user</strong>
+        <span>Side menu and full tables</span>
+        <span class="device-choice-action">Use computer view →</span>
+      </button>
+    </div>
+  </section>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#overview" aria-label="Internova home"><img class="brand-logo-image" src="images/internova-logo.png" alt=""><span class="brand-name">internova</span></a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="primary-nav">
+        <button class="nav-link active" data-view="overview" data-roles="admin" type="button"><span class="nav-icon">◫</span>Program overview</button>
+        <button class="nav-link" data-view="internships" data-roles="admin" type="button"><span class="nav-icon">▤</span>Internships<span class="nav-count" id="nav-internship-count">0</span></button>
+        <button class="nav-link" data-view="team" data-roles="admin" type="button"><span class="nav-icon">♧</span>Team</button>
+        <button class="nav-link" data-view="activity" data-roles="admin" type="button"><span class="nav-icon">◷</span>Activity log</button>
+        <button class="nav-link" data-view="overview" data-roles="recruiter" type="button"><span class="nav-icon">◫</span>My work</button>
+        <button class="nav-link" data-view="internships" data-roles="recruiter" type="button"><span class="nav-icon">▤</span>My internships<span class="nav-count" id="nav-recruiter-internship-count">0</span></button>
+        <button class="nav-link" data-view="applications" data-roles="admin,recruiter" type="button"><span class="nav-icon">⌑</span><span id="applications-nav-label">Applications</span><span class="nav-count" id="nav-application-count">0</span></button>
+        <button class="nav-link" data-view="student" data-roles="student" type="button"><span class="nav-icon">⌕</span>Browse internships</button>
+        <button class="nav-link" data-view="student-inbox" data-roles="student" type="button"><span class="nav-icon">✉</span>Student inbox<span class="nav-count" id="student-inbox-count">0</span></button>
+        <button class="nav-link" data-view="notifications" data-roles="admin" type="button"><span class="nav-icon">♧</span>Notifications<span class="nav-count" id="nav-notification-count">0</span></button>
+        <button class="nav-link" data-view="settings" data-roles="admin,recruiter" type="button"><span class="nav-icon">⚙</span>Settings</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="sidebar-note"><span class="note-dot"></span><div><strong>Hiring season</strong><small id="sidebar-season">Fall 2026 · In progress</small></div></div><button class="device-switch-button" id="device-switch-button" type="button" aria-label="Change device layout"><span aria-hidden="true">▯</span><span id="device-switch-label">Mobile view</span></button><div class="user-profile"><div class="avatar avatar-admin">YC</div><div class="user-copy"><strong id="sidebar-user-name">Yahn Cidx</strong><small id="sidebar-user-role">Program admin</small></div></div></div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar"><div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><strong id="breadcrumb-current">Overview</strong></div><div class="topbar-actions"><span class="connection-state" id="connection-state"><span class="connection-dot"></span><span>Checking database</span></span><label class="role-preview-label">Open workspace<select id="role-switcher" aria-label="Open workspace"><option value="admin">Admin</option><option value="recruiter">Recruiter</option><option value="student">Student</option></select></label><label class="role-preview-label" id="recruiter-preview-wrap" hidden>Recruiter<select id="recruiter-switcher" aria-label="Choose recruiter"></select></label><button class="button button-secondary session-action" id="session-action" type="button" hidden>Sign in</button><span class="topbar-divider"></span><button class="mobile-preview-button" id="open-device-chooser" type="button" aria-label="Change mobile or computer view"><span aria-hidden="true">▣</span><span>Change view</span></button><button class="help-button" type="button" aria-label="Help">?</button><div class="avatar avatar-small">YC</div></div></header>
+      <section class="content-wrap">
+        <section class="view-panel" id="view-overview" aria-labelledby="page-title">
+          <div class="page-heading"><div><p class="eyebrow" id="overview-eyebrow">PROGRAM MANAGEMENT</p><h1 id="page-title">Hi, Yahn</h1><p class="page-subtitle" id="overview-subtitle">Open roles, applications, and who is covering them.</p></div><div class="overview-ph-clock" id="overview-ph-clock" aria-label="Current date and time in the Philippines"><div class="ph-calendar-badge"><span id="ph-calendar-weekday">SAT</span><strong id="ph-calendar-day">17</strong></div><div class="ph-clock-copy"><strong id="ph-calendar-date">Saturday, October 17, 2026</strong><span>Philippines time · <time id="ph-clock-time">1:04 AM</time></span></div></div><button class="button button-primary" id="new-internship-button" data-open-internship type="button"><span class="button-plus">+</span> New internship</button></div>
+          <div class="metric-grid" id="program-metrics" aria-label="Program summary">
+            <article class="metric-card metric-green"><div class="metric-top"><span class="metric-label">Open internships</span><span class="metric-icon">↗</span></div><div class="metric-value" id="metric-open">—</div><div class="metric-foot"><span class="metric-emphasis">Currently accepting</span><span> applications</span></div></article>
+            <article class="metric-card metric-coral"><div class="metric-top"><span class="metric-label">Total applications</span><span class="metric-icon">⌑</span></div><div class="metric-value" id="metric-applications">—</div><div class="metric-foot"><span class="metric-emphasis" id="metric-review">— in review</span><span> right now</span></div></article>
+            <article class="metric-card metric-lilac"><div class="metric-top"><span class="metric-label">Offers accepted</span><span class="metric-icon">✓</span></div><div class="metric-value" id="metric-accepted">—</div><div class="metric-foot"><span class="metric-emphasis">Accepted</span><span> so far</span></div></article>
+            <article class="metric-card metric-yellow"><div class="metric-top"><span class="metric-label">All internships</span><span class="metric-icon">▤</span></div><div class="metric-value" id="metric-total">—</div><div class="metric-foot"><span class="metric-emphasis">Across your program</span></div></article>
+          </div>
+          <section class="deadline-card" id="program-deadline" aria-label="Next application deadline">
+            <div class="deadline-icon" aria-hidden="true">◷</div>
+            <div class="deadline-copy"><p class="section-kicker">UP NEXT</p><h2 id="deadline-title">Finding the next deadline…</h2><p id="deadline-detail">Checking open internship listings</p></div>
+            <div class="deadline-timing" id="deadline-timing"></div>
+            <button class="deadline-link" data-go-view="internships" type="button">View roles <span>↗</span></button>
+          </section>
+          <div class="section-heading" id="program-overview-heading"><div><p class="section-kicker">UPDATES</p><h2>Latest</h2></div><span class="updated-label" id="updated-label">From the current records</span></div>
+          <div class="overview-grid" id="program-overview-grid">
+            <section class="panel recent-panel" id="recent-panel"><div class="panel-heading"><div><h3>Recent applications</h3><p>Newest applications</p></div><button class="text-button" data-go-view="applications" type="button">View all <span>↗</span></button></div><div id="recent-applications" class="recent-list"><div class="loading-row">Loading your applications…</div></div></section>
+            <section class="panel admin-oversight" id="admin-oversight"><div class="panel-heading"><div><h3>Recruiter coverage</h3><p>Recruiters on active roles</p></div><button class="text-button" data-go-view="team" type="button">Manage team ↗</button></div><div id="team-coverage-list" class="openings-list"></div><div class="admin-recent-activity"><div class="panel-heading"><div><h3>Recent program activity</h3><p>Recent changes</p></div><button class="text-button" data-go-view="activity" type="button">View log ↗</button></div><div id="recent-activity-list"></div></div></section>
+            <section class="panel openings-panel"><div class="panel-heading"><div><h3>Open roles</h3><p>Still taking applications</p></div><button class="round-arrow" data-go-view="internships" type="button" aria-label="View all internships">↗</button></div><div id="openings-list" class="openings-list"><div class="loading-row">Loading open roles…</div></div></section>
+          </div>
+          <section class="program-analytics" id="program-analytics" aria-labelledby="analytics-title">
+            <div class="section-heading"><div><p class="section-kicker">COUNTS</p><h2 id="analytics-title">Hiring numbers</h2></div></div>
+            <div class="metric-grid analytics-metrics" aria-label="Full program analytics"><article class="metric-card metric-green"><div class="metric-top"><span class="metric-label">Time to hire</span><span class="metric-icon">◷</span></div><div class="metric-value" id="time-to-hire">—</div><div class="metric-foot"><span>Average days from application to offer</span></div></article><article class="metric-card metric-lilac"><div class="metric-top"><span class="metric-label">Acceptance rate</span><span class="metric-icon">✓</span></div><div class="metric-value" id="acceptance-rate">—</div><div class="metric-foot"><span id="acceptance-rate-detail">Accepted offers among decided candidates</span></div></article><article class="metric-card metric-yellow"><div class="metric-top"><span class="metric-label">Assigned roles</span><span class="metric-icon">▤</span></div><div class="metric-value" id="assigned-role-count">0</div><div class="metric-foot"><span>With at least one recruiter</span></div></article></div>
+            <div class="analytics-grid"><section class="panel analytics-panel"><div class="panel-heading"><div><h3>Hiring funnel</h3><p>Applications by current stage</p></div></div><div id="funnel-chart" class="funnel-chart"></div></section><section class="panel analytics-panel"><div class="panel-heading"><div><h3>Applicants per role</h3><p>Interest across open and paused roles</p></div></div><div id="role-analytics" class="role-analytics"></div></section></div>
+          </section>
+          <section class="recruiter-work hidden" id="recruiter-work" aria-label="My recruiting work">
+            <div class="metric-grid recruiter-metric-grid" aria-label="My pipeline summary">
+              <article class="metric-card metric-coral"><div class="metric-top"><span class="metric-label">Waiting for review</span><span class="metric-icon">⌑</span></div><div class="metric-value" id="my-review-count">0</div><div class="metric-foot"><span>Assigned candidates</span></div></article>
+              <article class="metric-card metric-lilac"><div class="metric-top"><span class="metric-label">Interviews today</span><span class="metric-icon">◷</span></div><div class="metric-value" id="my-interview-count">0</div><div class="metric-foot"><span>On your calendar</span></div></article>
+              <article class="metric-card metric-yellow"><div class="metric-top"><span class="metric-label">Deadlines soon</span><span class="metric-icon">↗</span></div><div class="metric-value" id="my-deadline-count">0</div><div class="metric-foot"><span>Closing in 7 days</span></div></article>
+              <article class="metric-card metric-green"><div class="metric-top"><span class="metric-label">My candidates</span><span class="metric-icon">✓</span></div><div class="metric-value" id="my-candidate-count">0</div><div class="metric-foot"><span>Across assigned roles</span></div></article>
+            </div>
+            <div class="section-heading"><div><p class="section-kicker">YOUR PIPELINE</p><h2>Next steps</h2></div><button class="text-button" data-go-view="applications" type="button">Open my candidates ↗</button></div>
+            <section class="panel recruiter-queue" id="recruiter-queue"></section>
+            <section class="panel recruiter-interviews"><div class="panel-heading"><div><h3>Interviews today</h3><p>Scheduled candidates across your assigned roles</p></div></div><div id="recruiter-interviews-list"></div></section>
+            <section class="panel recruiter-deadlines"><div class="panel-heading"><div><h3>Deadlines closing soon</h3><p>Your open assigned roles due within seven days</p></div></div><div id="recruiter-deadline-list"></div></section>
+          </section>
+          <footer class="page-footer"><span>Internova <span class="footer-divider">·</span> Team workspace</span><span>School internship records</span></footer>
+        </section>
+
+        <section class="view-panel hidden" id="view-internships" aria-labelledby="internship-title">
+          <div class="page-heading compact-heading"><div><p class="eyebrow" id="internships-eyebrow">PROGRAM MANAGEMENT</p><h1 id="internship-title">Internships</h1><p class="page-subtitle" id="internships-subtitle">Add roles, assign recruiters, or archive old ones.</p></div><button class="button button-primary" id="internships-new-button" data-open-internship type="button"><span class="button-plus">+</span> New internship</button></div>
+          <section class="panel directory-panel"><div class="directory-toolbar"><div class="directory-title"><h2 id="internships-table-heading">All internships</h2><span class="result-count" id="internship-result-count">0 roles</span></div><div class="toolbar-controls"><label class="search-box"><span aria-hidden="true">⌕</span><input id="internship-search" type="search" placeholder="Search roles or companies" aria-label="Search internships"></label><select class="filter-select" id="internship-status-filter" aria-label="Filter internships by status"><option value="">All statuses</option><option>Open</option><option>Paused</option><option>Closed</option></select><label class="archive-filter"><input id="show-archived" type="checkbox"> Show archived</label><button class="button button-secondary export-button" data-export="internships" type="button">Export CSV</button></div></div><div class="table-scroll"><table><thead><tr><th data-sort-key="title">ROLE ↕</th><th data-sort-key="location">LOCATION ↕</th><th data-sort-key="internship_type">TYPE ↕</th><th data-sort-key="applicant_count">APPLICANTS ↕</th><th data-sort-key="deadline">DEADLINE ↕</th><th>STATUS</th><th id="internship-assignment-heading">ASSIGNED RECRUITER</th><th>ACTIONS</th></tr></thead><tbody id="internship-table-body"><tr><td colspan="8" class="loading-row">Loading internships…</td></tr></tbody></table></div></section>
+        </section>
+
+        <section class="view-panel hidden" id="view-applications" aria-labelledby="applications-title">
+          <div class="page-heading compact-heading"><div><p class="eyebrow">CANDIDATE PIPELINE</p><h1 id="applications-title">Applications</h1><p class="page-subtitle">Look through candidates and change their stage.</p></div><div class="pipeline-summary"><span class="pipeline-dot"></span><span id="pipeline-review-count">0</span> need review</div></div>
+          <section class="panel directory-panel pipeline-panel"><div class="directory-toolbar"><div class="directory-title"><h2 id="candidate-pipeline-heading">Applicant resume cabinet</h2><span class="result-count" id="application-result-count">0 candidates</span></div><div class="toolbar-controls"><label class="search-box"><span aria-hidden="true">⌕</span><input id="application-search" type="search" placeholder="Search candidates or roles" aria-label="Search applications"></label><select class="filter-select" id="application-status-filter" aria-label="Filter applications by status"><option value="">All stages</option><option>Submitted</option><option>Under review</option><option>Interview</option><option>Accepted</option><option>Rejected</option></select><button class="button button-secondary export-button" data-export="applications" type="button">Export CSV</button></div></div><div class="bulk-stage-bar" id="bulk-stage-bar" hidden><label><input id="select-all-candidates" type="checkbox"> Select all on page</label><span id="bulk-selected-count">0 selected</span><select id="bulk-stage-select" aria-label="Stage for selected candidates"><option value="">Choose a stage</option><option>Under review</option><option>Interview</option><option>Accepted</option><option>Rejected</option></select><button class="button button-secondary" id="apply-bulk-stage" type="button">Apply stage</button></div><div class="resume-cabinet" id="resume-cabinet"><div class="loading-row">Loading candidates…</div></div><div class="pipeline-empty empty-row" id="pipeline-empty" hidden>No applications match this search or stage.</div></section>
+        </section>
+
+        <section class="view-panel hidden" id="view-student" aria-labelledby="student-title">
+          <div class="page-heading compact-heading"><div><p class="eyebrow">STUDENT PREVIEW</p><h1 id="student-title">Open internships</h1><p class="page-subtitle">No account needed. Apply with your details and save your tracking code.</p></div></div>
+          <div class="student-role-toolbar">
+            <label class="search-box"><span aria-hidden="true">⌕</span><input id="student-role-search" type="search" placeholder="Search roles, companies, or locations" aria-label="Search open internships"></label>
+            <details class="student-study-filter"><summary><span>Field of study</span><strong id="student-study-filter-label">All fields</strong><span class="drawer-chevron" aria-hidden="true"></span></summary><div class="student-study-filter-drawer"><label for="student-study-filter">Show internships related to</label><select class="filter-select" id="student-study-filter" aria-label="Filter internships by field of study"><option value="">All fields of study</option></select></div></details>
+            <label class="student-work-style">Work style<select class="filter-select" id="student-work-style-filter" aria-label="Filter internships by work style"><option value="">All work styles</option><option>Remote</option><option>Hybrid</option><option>On-site</option></select></label>
+            <span class="student-role-count" id="student-role-count" aria-live="polite">Loading opportunities…</span>
+            <button class="text-button" id="clear-student-role-filters" type="button">Clear filters</button>
+          </div>
+          <div class="public-role-grid" id="public-role-list"></div>
+        </section>
+
+        <section class="view-panel hidden" id="view-student-inbox" aria-labelledby="student-inbox-title">
+          <div class="page-heading compact-heading"><div><p class="eyebrow">STUDENT PREVIEW</p><h1 id="student-inbox-title">Decision preview</h1><p class="page-subtitle">Enter the private tracking code you received after applying.</p></div></div>
+          <div class="inbox-preview-notice"><strong>Preview only.</strong> Decision messages stay in Internova and are not emailed.</div>
+          <form class="tracking-code-form" id="decision-lookup-form"><label class="form-field">Application tracking code<input name="tracking_code" required minlength="32" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Enter your 32-character code"></label><button class="button button-primary" type="submit">Check decision</button></form>
+          <section class="panel student-inbox" aria-label="Student decision email inbox">
+            <div class="student-email-list" id="student-email-list" aria-label="Decision emails"></div>
+            <article class="student-email-reader" id="student-email-reader" aria-live="polite"></article>
+          </section>
+        </section>
+
+        <section class="view-panel hidden" id="view-team" aria-labelledby="team-title">
+          <div class="page-heading compact-heading"><div><p class="eyebrow">PROGRAM MANAGEMENT</p><h1 id="team-title">Recruiter team</h1><p class="page-subtitle">Add or remove recruiters here; assign them to roles from the internships table.</p></div></div>
+          <form class="panel team-add-form" id="team-add-form"><label class="form-field">Choose a recruiter<select name="recruiter_id" id="recruiter-choice" required><option value="">Select a recruiter</option></select></label><label class="form-field" id="new-recruiter-name-field" hidden>Recruiter name<input name="name" id="new-recruiter-name" type="text" maxlength="100" autocomplete="name" placeholder="Enter recruiter name"></label><label class="form-field">Recruiter email<input name="email" id="recruiter-email" type="email" readonly placeholder="Email fills in automatically"></label><div class="team-form-actions"><button class="button button-primary" id="add-recruiter-button" type="submit">Add recruiter</button><button class="button button-secondary" id="open-recruiter-preview" type="button" disabled>Open recruiter workspace</button></div><p class="team-form-hint" id="team-form-hint">Choose Ian or Cedrick for a quick add, or add a new recruiter by name and email.</p></form>
+          <section class="panel directory-panel"><div class="directory-toolbar"><div class="directory-title"><h2>Recruiters</h2><span class="result-count" id="team-result-count">0 recruiters</span></div></div><div class="table-scroll"><table><thead><tr><th>RECRUITER</th><th>EMAIL</th><th>ASSIGNED ROLES</th><th>ACTIONS</th></tr></thead><tbody id="team-table-body"></tbody></table></div></section>
+        </section>
+
+        <section class="view-panel hidden" id="view-activity" aria-labelledby="activity-title">
+          <div class="page-heading compact-heading"><div><p class="eyebrow">PROGRAM OVERSIGHT</p><h1 id="activity-title">Activity log</h1><p class="page-subtitle">Who changed a candidate, role, or assignment, and when.</p></div></div>
+          <section class="panel activity-list" id="activity-list"></section>
+        </section>
+
+        <section class="view-panel hidden" id="view-notifications" aria-labelledby="notifications-title">
+          <div class="page-heading compact-heading"><div><p class="eyebrow">ACTIVITY</p><h1 id="notifications-title">Notifications</h1><p class="page-subtitle">Reminders for stage changes, interviews, and deadlines.</p></div><button class="button button-secondary" id="clear-notifications" type="button">Clear all</button></div>
+          <section class="panel notification-list" id="notification-list"></section>
+        </section>
+
+        <section class="view-panel hidden" id="view-settings" aria-labelledby="settings-title">
+          <div class="page-heading compact-heading"><div><p class="eyebrow">WORKSPACE PREFERENCES</p><h1 id="settings-title">Settings</h1><p class="page-subtitle">Name, photo, and which alerts show up.</p></div></div>
+          <form class="settings-grid" id="settings-form">
+            <section class="panel settings-panel"><div class="panel-heading"><div><h3>Profile</h3><p>This preview profile is saved only in this browser.</p></div></div>
+              <div class="profile-photo-control"><div class="avatar avatar-admin settings-avatar" id="settings-photo-preview" role="img" aria-label="Profile photo preview">YC</div><div class="profile-photo-actions"><label class="form-field">Profile photo<input name="profile_photo" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="button button-secondary" id="reset-profile-photo" type="button">Use default photo</button></div></div>
+              <label class="form-field">Display name<input name="display_name" required maxlength="80"></label>
+              <div class="settings-role-note" id="settings-role-note"></div>
+            </section>
+            <section class="panel settings-panel" id="season-settings"><div class="panel-heading"><div><h3>Hiring season</h3><p>Shown in the workspace sidebar.</p></div></div>
+              <label class="form-field">Season name<input name="hiring_season" maxlength="80" placeholder="e.g. Fall 2026"></label>
+            </section>
+            <section class="panel settings-panel" id="brand-intro-settings"><div class="panel-heading"><div><h3>Brand intro</h3><p>Editable text shown in the animated opening.</p></div></div>
+              <label class="form-field">Intro title<input name="brand_intro_title" maxlength="80" placeholder="Internova"></label>
+              <label class="form-field">Intro tagline<input name="brand_intro_tagline" maxlength="120" placeholder="Internship Management System"></label>
+              <button class="button button-secondary" id="play-brand-intro" type="button"><span aria-hidden="true">▶</span> Preview intro</button>
+            </section>
+            <section class="panel settings-panel" id="backup-settings"><div class="panel-heading"><div><h3>Preview data backup</h3><p>Move your local preview between devices or restore it later.</p></div></div>
+              <p class="backup-warning">A backup includes applicant details, notes, settings, and resume files. Keep it private and store it somewhere secure. This is not a substitute for a protected production database.</p>
+              <button class="button button-secondary" id="download-preview-backup" type="button">Download full backup</button>
+              <label class="form-field">Restore from backup<input id="restore-preview-backup" type="file" accept="application/json,.json"></label>
+              <button class="button button-secondary" id="restore-preview-backup-button" type="button" disabled>Restore backup</button>
+            </section>
+            <section class="panel settings-panel"><div class="panel-heading"><div><h3>In-app notifications</h3><p>Choose which local reminders are added to your activity feed.</p></div></div>
+              <label class="setting-toggle"><input name="notify_stage" type="checkbox"><span><strong>Application stage changes</strong><small>When a candidate moves to another stage</small></span></label>
+              <label class="setting-toggle"><input name="notify_interview" type="checkbox"><span><strong>Interview reminders</strong><small>When an interview is scheduled</small></span></label>
+              <label class="setting-toggle"><input name="notify_deadline" type="checkbox"><span><strong>Upcoming deadlines</strong><small>When an open role deadline is within seven days</small></span></label>
+            </section>
+            <div class="settings-save-row"><button class="button button-primary" type="submit">Save settings</button><span class="template-hint">Settings are local to this browser preview.</span></div>
+          </form>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="modal" id="internship-modal" aria-labelledby="modal-title"><form id="internship-form"><div class="modal-header"><div><p class="eyebrow">NEW OPPORTUNITY</p><h2 id="modal-title">Create an internship</h2></div><button class="modal-close" type="button" data-close-modal aria-label="Close">×</button></div><label class="form-field template-field">Start with a ready-made role<select id="internship-template"><option value="">Choose a template to fill the form</option><option value="design">Product design intern</option><option value="engineering">Software engineering intern</option><option value="data">Data &amp; insights intern</option><option value="marketing">Marketing intern</option><option value="people">People operations intern</option></select><span class="template-hint">Choosing one fills in the details below. You can edit anything before creating it.</span></label><div class="form-grid"><label class="form-field form-wide">Role title<input name="title" required maxlength="160" placeholder="e.g. Product Design Intern"></label><label class="form-field">Company<input name="company" required maxlength="160" placeholder="Company name"></label><label class="form-field">Location<input name="location" required maxlength="120" placeholder="City, state or Remote"></label><label class="form-field">Work style<select name="internship_type" required><option value="">Choose a type</option><option>Hybrid</option><option>Remote</option><option>On-site</option></select></label><label class="form-field">Compensation type<select name="compensation_type" required><option value="">Choose compensation</option><option>Hourly wage</option><option>Fixed stipend</option><option>Unpaid</option><option>Not specified</option></select></label><label class="form-field" id="compensation-amount-field" hidden>Pay amount (PHP; hourly rate or total stipend)<input name="stipend" type="number" min="0" step="0.01" placeholder="e.g. 1500.00"></label><label class="form-field">Hours per week <span class="field-optional">optional</span><input name="hours_per_week" type="number" min="1" max="80" step="1" placeholder="e.g. 20"></label><label class="form-field">Length in weeks <span class="field-optional">optional</span><input name="duration_weeks" type="number" min="1" max="104" step="1" placeholder="e.g. 12"></label><label class="form-field form-wide">Application deadline <span class="field-optional">optional</span><input name="deadline" type="date"></label><label class="form-field form-wide">Eligibility <span class="field-optional">optional</span><textarea name="eligibility" rows="2" maxlength="1000" placeholder="Education, experience, or other requirements"></textarea></label><label class="form-field form-wide">About the role <span class="field-optional">optional</span><textarea name="description" rows="3" maxlength="4000" placeholder="What will the intern work on?"></textarea></label></div><div class="modal-actions"><button class="button button-secondary" type="button" data-close-modal>Cancel</button><button class="button button-primary" type="submit">Create internship</button></div></form></dialog>
+  <dialog class="modal detail-modal" id="candidate-modal" aria-labelledby="candidate-modal-title"></dialog>
+  <dialog class="brand-intro-dialog" id="brand-intro-dialog" aria-label="Internova brand introduction">
+    <button class="intro-close" id="close-brand-intro" type="button" aria-label="Close intro">×</button>
+    <div class="intro-animation" id="brand-intro-animation">
+      <span class="intro-cosmos" aria-hidden="true"></span>
+      <span class="intro-star intro-star-one" aria-hidden="true"></span>
+      <span class="intro-star intro-star-two" aria-hidden="true"></span>
+      <span class="intro-star intro-star-three" aria-hidden="true"></span>
+      <span class="intro-star intro-star-four" aria-hidden="true"></span>
+      <span class="intro-star intro-star-five" aria-hidden="true"></span>
+      <div class="intro-mark" role="img" aria-label="Internova, Internship Management System">
+        <img class="intro-wordmark-image" src="images/internova-wordmark.png" alt="">
+        <img class="intro-tagline-image" src="images/internova-tagline.png" alt="">
+        <span class="intro-wordmark-text" id="intro-wordmark-text">Internova</span>
+        <span class="intro-tagline-text" id="intro-tagline-text">Internship Management System</span>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="mobile-preview-dialog" id="mobile-preview-dialog" aria-labelledby="mobile-preview-title">
+    <button class="intro-close" id="close-mobile-preview" type="button" aria-label="Close mobile preview">×</button>
+    <div class="mobile-preview-layout">
+      <section class="mobile-preview-copy">
+        <p class="eyebrow">PHONE-FRIENDLY WORKSPACE</p>
+        <h2 id="mobile-preview-title">Phone layout</h2>
+        <p>Open the site in a phone browser. There is no separate app to install.</p>
+        <div class="mobile-role-tabs" role="group" aria-label="Choose a mobile workspace">
+          <button class="mobile-role-tab" type="button" aria-pressed="true" aria-controls="mobile-screen-student" data-mobile-role="student">Student</button>
+          <button class="mobile-role-tab" type="button" aria-pressed="false" aria-controls="mobile-screen-recruiter" data-mobile-role="recruiter">Recruiter</button>
+          <button class="mobile-role-tab" type="button" aria-pressed="false" aria-controls="mobile-screen-admin" data-mobile-role="admin">Admin</button>
+        </div>
+        <p class="mobile-role-description" id="mobile-role-description" aria-live="polite">Students can look through open roles and apply.</p>
+        <div class="mobile-preview-requirement"><strong>For real phone access:</strong> the website must be published online. This preview saves demo data on this device only; it does not sync to a phone or send real applications or email.</div>
+      </section>
+      <div class="mobile-phone-stage">
+        <div class="mobile-phone" aria-label="Illustration of Internova on a phone">
+          <div class="mobile-phone-camera" aria-hidden="true"></div>
+          <div class="mobile-phone-screen">
+            <div class="mobile-phone-status"><span>9:41</span><span aria-hidden="true">●  ▮</span></div>
+            <header class="mobile-phone-brand"><span class="mobile-phone-brand-mark">✦</span><span>internova</span><span class="mobile-phone-menu" aria-hidden="true">☰</span></header>
+            <section class="mobile-screen-panel" id="mobile-screen-student" role="tabpanel" aria-labelledby="mobile-tab-student">
+              <p class="mobile-phone-kicker">STUDENT</p><h3>Open internships</h3>
+              <article class="mobile-phone-card"><span class="mobile-phone-pill">REMOTE</span><h4>Software Engineering Intern</h4><p>Fieldnote · Remote</p><strong>₱2,014.98 / hour</strong><span class="mobile-phone-action">View opportunity</span></article>
+              <span class="mobile-phone-link">⌕ &nbsp; Search internships</span>
+            </section>
+            <section class="mobile-screen-panel" id="mobile-screen-recruiter" role="tabpanel" aria-labelledby="mobile-tab-recruiter" hidden>
+              <p class="mobile-phone-kicker">RECRUITER</p><h3>My work</h3>
+              <div class="mobile-phone-stat"><strong>3</strong><span>Need review</span><strong>2</strong><span>My roles</span></div>
+              <article class="mobile-phone-card"><span class="mobile-phone-pill">NEXT STEP</span><h4>Maya Chen</h4><p>Product Design Intern · Applied recently</p><span class="mobile-phone-action">Review candidate</span></article>
+              <span class="mobile-phone-link">⌑ &nbsp; My candidates</span>
+            </section>
+            <section class="mobile-screen-panel" id="mobile-screen-admin" role="tabpanel" aria-labelledby="mobile-tab-admin" hidden>
+              <p class="mobile-phone-kicker">ADMIN</p><h3>Program overview</h3>
+              <div class="mobile-phone-admin-stats"><span><strong>4</strong>Open roles</span><span><strong>8</strong>Applications</span></div>
+              <article class="mobile-phone-card"><span class="mobile-phone-pill">PROGRAM INSIGHTS</span><h4>Hiring funnel</h4><div class="mobile-mini-bar"><span></span></div><p>Counts for each stage.</p></article>
+              <span class="mobile-phone-link">▤ &nbsp; Manage internships</span>
+            </section>
+            <nav class="mobile-phone-nav" aria-label="Example phone navigation"><span>⌂<small>Home</small></span><span>▤<small>Roles</small></span><span>☰<small>Menu</small></span></nav>
+          </div>
+          <div class="mobile-phone-home" aria-hidden="true"></div>
+        </div>
+        <p class="mobile-phone-caption">A responsive layout adapts to a small screen.</p>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="modal internship-details-modal" id="internship-details-modal" aria-labelledby="internship-details-title"></dialog>
+  <dialog class="modal" id="application-modal" aria-labelledby="application-modal-title"><form id="application-form"><div class="modal-header"><div><p class="eyebrow">STUDENT APPLICATION</p><h2 id="application-modal-title">Apply for this internship</h2></div><button class="modal-close" type="button" data-close-application aria-label="Close">×</button></div><input type="hidden" name="internship_id"><div class="form-grid"><label class="form-field">Full name<input name="full_name" required maxlength="160"></label><label class="form-field">Email<input name="email" type="email" required maxlength="190"></label><label class="form-field">Phone <span class="field-optional">optional</span><input name="phone" type="tel" maxlength="40"></label><label class="form-field">School<input name="school" required maxlength="160"></label><label class="form-field form-wide">Field of study<select name="field_of_study" required><option value="">Choose your field of study</option></select></label><label class="form-field form-wide">Resume (PDF, DOCX, or JPG/JPEG; up to 2 MB)<input name="resume" type="file" accept=".pdf,.docx,.jpg,.jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg" required></label></div><p class="template-hint">Your resume is submitted with the application.</p><div class="modal-actions"><button class="button button-secondary" type="button" data-close-application>Cancel</button><button class="button button-primary" type="submit">Submit application</button></div></form></dialog>
+  <dialog class="modal" id="application-modal" aria-labelledby="application-modal-title"><form id="application-form"><div class="modal-header"><div><p class="eyebrow">STUDENT APPLICATION</p><h2 id="application-modal-title">Apply for this internship</h2></div><button class="modal-close" type="button" data-close-application aria-label="Close">×</button></div><input type="hidden" name="internship_id"><div class="form-grid"><label class="form-field">Full name<input name="full_name" required maxlength="160"></label><label class="form-field">Email<input name="email" type="email" required maxlength="190"></label><label class="form-field">Phone <span class="field-optional">optional</span><input name="phone" type="tel" maxlength="40"></label><label class="form-field">School<input name="school" required maxlength="160"></label><label class="form-field form-wide">Field of study<select name="field_of_study" required><option value="">Choose your field of study</option></select></label><label class="form-field form-wide">Resume (PDF, DOCX, or JPG/JPEG; up to 2 MB)<input name="resume" type="file" accept=".pdf,.docx,.jpg,.jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg" required></label></div><p class="template-hint">No account needed. Save the private tracking code shown after submission to view your decision preview later.</p><div class="modal-actions"><button class="button button-secondary" type="button" data-close-application>Cancel</button><button class="button button-primary" type="submit">Submit application</button></div></form></dialog>
+  <dialog class="modal tracking-code-dialog" id="application-tracking-dialog" aria-labelledby="tracking-code-title"><div class="tracking-code-content"><div class="modal-header"><div><p class="eyebrow">APPLICATION SUBMITTED</p><h2 id="tracking-code-title">Save your tracking code</h2></div><button class="modal-close" type="button" data-close-tracking aria-label="Close">×</button></div><p>Keep this code private. You’ll need it to check your decision preview later. It cannot be recovered if lost.</p><code id="application-tracking-code"></code><div class="modal-actions"><button class="button button-secondary" id="copy-application-tracking-code" type="button">Copy code</button><button class="button button-primary" type="button" data-close-tracking>I saved my code</button></div></div></dialog>
+  <dialog class="modal auth-modal" id="auth-modal" aria-labelledby="auth-modal-title">
+    <div class="modal-header"><div><p class="eyebrow">STAFF ACCESS</p><h2 id="auth-modal-title">Staff sign in</h2></div><button class="modal-close" type="button" data-close-auth aria-label="Close">×</button></div>
+    <p class="template-hint">Applicants do not need an account. Admins and recruiters sign in here.</p>
+    <form id="login-form"><div class="form-grid"><label class="form-field form-wide">Email<input name="email" type="email" autocomplete="email" required maxlength="190"></label><label class="form-field form-wide">Password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label></div><div class="modal-actions"><button class="button button-primary" type="submit">Sign in</button></div></form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
