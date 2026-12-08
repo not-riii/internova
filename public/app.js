@@ -35,6 +35,7 @@ let demoMode = false;
 let staffPasswordLoginEnabled = false;
 let authUser = null;
 let studentInternships = [];
+let selectedStudentStudyField = '';
 const brandIntroCooldownMs = 5 * 60 * 1000;
 const brandIntroLastShownKey = 'internova-brand-intro-last-shown';
 let brandIntroLastShownAt = 0;
@@ -810,8 +811,15 @@ function demoApi(path, options = {}) {
   if (applicationStatusMatch) {
     const application = demoApplications.find(item => item.id === Number(applicationStatusMatch[1]));
     if (!application) return Promise.reject(new Error('Application not found.'));
-    if (currentRole !== 'recruiter' || !visibleApplications().some(item => item.id === application.id)) return Promise.reject(new Error('Only the assigned recruiter can move this candidate.'));
+    if (!['admin', 'recruiter'].includes(currentRole) || !visibleApplications().some(item => item.id === application.id)) return Promise.reject(new Error('Only staff with access to this candidate can update their stage.'));
     if (!applicationStatuses.includes(body.status)) return Promise.reject(new Error('Choose a valid application status.'));
+    if (currentRole === 'recruiter') {
+      if (['Accepted', 'Rejected'].includes(body.status)) return Promise.reject(new Error('Only admins can accept or reject applications.'));
+      const recruiterStages = ['Submitted', 'Under review', 'Interview'];
+      const currentStage = recruiterStages.indexOf(application.status);
+      const nextStage = recruiterStages.indexOf(body.status);
+      if (currentStage < 0 || nextStage < currentStage) return Promise.reject(new Error('Recruiters can only advance candidates through review stages.'));
+    }
     const oldStatus = application.status;
     if (oldStatus === body.status) return Promise.resolve({ message: 'Application status is unchanged.' });
     application.status = body.status;
@@ -969,7 +977,7 @@ function renderRecruiterWork(applications, internships) {
   document.querySelector('#my-deadline-count').textContent = deadlines.length;
   document.querySelector('#my-candidate-count').textContent = applications.length;
   document.querySelector('#recruiter-queue').innerHTML = waiting.length ? waiting.map(application => `
-    <div class="recruiter-queue-row"><div><button class="candidate-open table-primary" data-id="${application.id}" type="button">${escapeHtml(application.full_name)}</button><small>${escapeHtml(application.internship_title)} · Applied ${escapeHtml(formatDate(application.applied_at))}</small></div><span class="status-pill ${statusClass(application.status)}">${escapeHtml(application.status)}</span><div class="quick-actions"><button class="table-action advance-candidate" data-id="${application.id}" type="button">Advance</button><button class="table-action reject-candidate" data-id="${application.id}" type="button">Reject</button></div></div>`).join('')
+    <div class="recruiter-queue-row"><div><button class="candidate-open table-primary" data-id="${application.id}" type="button">${escapeHtml(application.full_name)}</button><small>${escapeHtml(application.internship_title)} · Applied ${escapeHtml(formatDate(application.applied_at))}</small></div><span class="status-pill ${statusClass(application.status)}">${escapeHtml(application.status)}</span><div class="quick-actions"><button class="table-action advance-candidate" data-id="${application.id}" type="button">Advance</button></div></div>`).join('')
     : '<div class="empty-row">You’re all caught up. No candidates are waiting for review.</div>';
   document.querySelector('#recruiter-interviews-list').innerHTML = interviews.length ? interviews.map(application => `
     <div class="recruiter-queue-row"><div><button class="candidate-open table-primary" data-id="${application.id}" type="button">${escapeHtml(application.full_name)}</button><small>${escapeHtml(application.internship_title)} · ${escapeHtml(new Date(application.interview_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</small></div><span class="status-pill status-interview">Interview</span></div>`).join('')
@@ -1110,23 +1118,43 @@ async function loadApplications() {
 }
 
 async function loadStudentRoles() {
-  studentInternships = await api('/api/internships?status=Open');
+  studentInternships = (await api('/api/internships?status=Open')).map(internship => ({
+    ...internship,
+    study_fields: normalizeStudyFields(internship.study_fields)
+  }));
   if (!demoMode) demoInternships = studentInternships;
   renderStudentRoles();
+}
+
+function normalizeStudyFields(value) {
+  if (typeof value === 'string' && value.trim().startsWith('[')) {
+    try {
+      value = JSON.parse(value);
+    } catch (error) {
+      console.warn('Could not parse internship study fields.', error);
+      return [];
+    }
+  }
+  if (typeof value === 'string') value = [value];
+  if (!Array.isArray(value)) return [];
+  return value.filter(field => typeof field === 'string' && field.trim()).map(field => field.trim());
 }
 
 function renderStudentRoles() {
   const target = document.querySelector('#public-role-list');
   const search = document.querySelector('#student-role-search').value.trim().toLocaleLowerCase();
   const workStyle = document.querySelector('#student-work-style-filter').value;
-  const studyField = document.querySelector('#student-study-filter').value;
+  const studyField = selectedStudentStudyField;
   const filteredRoles = studentInternships.filter(role => {
     const searchableText = [role.title, role.company, role.location].join(' ').toLocaleLowerCase();
     return (!search || searchableText.includes(search))
       && (!workStyle || role.internship_type === workStyle)
-      && (!studyField || role.study_fields?.includes(studyField));
+      && (!studyField || normalizeStudyFields(role.study_fields).some(field => field.toLocaleLowerCase() === studyField.toLocaleLowerCase()));
   });
   document.querySelector('#student-study-filter-label').textContent = studyField || 'All fields';
+  document.querySelectorAll('#student-study-filter-options [data-study-field-option]').forEach(option => {
+    option.setAttribute('aria-pressed', String(option.dataset.studyFieldOption === studyField));
+  });
   document.querySelector('#student-role-count').textContent = `${filteredRoles.length} ${filteredRoles.length === 1 ? 'opportunity' : 'opportunities'}${search || workStyle || studyField ? ` · ${studentInternships.length} open total` : ''}`;
   target.innerHTML = filteredRoles.length ? filteredRoles.map(role => {
     const pay = compensationStatus(role);
@@ -1135,7 +1163,7 @@ function renderStudentRoles() {
       <span class="public-role-type">${escapeHtml(role.internship_type)}</span><h2>${escapeHtml(role.title)}</h2>
       <span class="public-role-company">${escapeHtml(role.company)} · ${escapeHtml(role.location)}</span>
       <span class="student-pay-status ${pay.status}"><span class="student-pay-dot" aria-hidden="true"></span>${pay.label}</span>
-      <span class="public-role-study">${escapeHtml((role.study_fields || ['Other']).join(' · '))}</span>
+      <span class="public-role-study">${escapeHtml(normalizeStudyFields(role.study_fields).join(' · ') || 'Other')}</span>
       <span class="public-role-open-hint">View internship details <span aria-hidden="true">→</span></span>
     </button>`;
   }).join('')
@@ -1145,10 +1173,13 @@ function renderStudentRoles() {
 }
 
 function populateStudyFieldOptions() {
-  const filter = document.querySelector('#student-study-filter');
+  const filterOptions = document.querySelector('#student-study-filter-options');
   const applicationSelect = document.querySelector('#application-form').elements.namedItem('field_of_study');
+  filterOptions.innerHTML = [
+    { label: 'All fields', value: '' },
+    ...studyFields.map(field => ({ label: field, value: field }))
+  ].map(option => `<button class="study-field-option" type="button" data-study-field-option="${escapeHtml(option.value)}" aria-pressed="${option.value === selectedStudentStudyField}">${escapeHtml(option.label)}</button>`).join('');
   for (const field of studyFields) {
-    filter.add(new Option(field, field));
     applicationSelect.add(new Option(field, field));
   }
 }
@@ -1156,12 +1187,13 @@ function populateStudyFieldOptions() {
 function openInternshipDetails(internshipId) {
   const role = studentInternships.find(item => Number(item.id) === Number(internshipId));
   if (!role) return notify('This internship could not be found.', true);
+  const studyFieldsForRole = normalizeStudyFields(role.study_fields);
   const details = document.querySelector('#internship-details-modal');
   details.innerHTML = `<header class="internship-detail-header"><div class="internship-detail-heading"><p class="eyebrow">INTERNSHIP OPPORTUNITY</p><h2 id="internship-details-title">${escapeHtml(role.title)}</h2><p class="internship-detail-company">${escapeHtml(role.company)}<span aria-hidden="true">·</span>${escapeHtml(role.location)}</p></div><button class="modal-close" type="button" data-close-internship-details aria-label="Close">×</button></header>
-    <div class="internship-detail-tags"><span class="public-role-type">${escapeHtml(role.internship_type)}</span>${(role.study_fields || ['Other']).map(field => `<span class="internship-study-tag">${escapeHtml(field)}</span>`).join('')}</div>
+    <div class="internship-detail-tags"><span class="public-role-type">${escapeHtml(role.internship_type)}</span>${studyFieldsForRole.map(field => `<span class="internship-study-tag">${escapeHtml(field)}</span>`).join('')}</div>
     <section class="internship-detail-section"><h3>About the role</h3><p class="internship-detail-description">${escapeHtml(role.description || 'Learn with a supportive team and work on meaningful projects.')}</p></section>
     <section class="internship-detail-section"><h3>Opportunity at a glance</h3><dl class="internship-detail-list"><div><dt>Compensation</dt><dd>${escapeHtml(compensationSummary(role))}</dd></div><div><dt>Time commitment</dt><dd>${escapeHtml(roleCommitmentSummary(role) || 'Details not specified')}</dd></div><div><dt>Application deadline</dt><dd>${escapeHtml(formatDate(role.deadline))}</dd></div><div><dt>Work style</dt><dd>${escapeHtml(role.internship_type)}</dd></div></dl></section>
-    <section class="internship-detail-section internship-detail-fit"><h3>Who this role is for</h3><p><strong>Fields of study</strong><span>${escapeHtml((role.study_fields || ['Other']).join(', '))}</span></p><p><strong>Eligibility</strong><span>${escapeHtml(role.eligibility || 'See the role description; no additional requirements listed.')}</span></p></section>
+    <section class="internship-detail-section internship-detail-fit"><h3>Who this role is for</h3><p><strong>Fields of study</strong><span>${escapeHtml(studyFieldsForRole.join(', ') || 'Other')}</span></p><p><strong>Eligibility</strong><span>${escapeHtml(role.eligibility || 'See the role description; no additional requirements listed.')}</span></p></section>
     <footer class="internship-detail-footer"><span>Want to apply?</span><div class="internship-detail-actions"><button class="button button-secondary" type="button" data-close-internship-details>Close</button><button class="button button-primary apply-role" data-id="${escapeHtml(role.id)}" type="button">Apply for this internship</button></div></footer>`;
   details.showModal();
 }
@@ -1357,6 +1389,16 @@ async function openCandidate(id) {
   const candidate = await api(`/api/applications/${id}`);
   clearResumePreview();
   const canManageCandidate = currentRole === 'recruiter';
+  const isFinalDecision = ['Accepted', 'Rejected'].includes(candidate.status);
+  const recruiterStages = ['Submitted', 'Under review', 'Interview'];
+  const currentRecruiterStage = recruiterStages.indexOf(candidate.status);
+  const recruiterStageOptions = currentRecruiterStage < 0 ? [] : recruiterStages.slice(currentRecruiterStage);
+  const stageControl = canManageCandidate && !isFinalDecision
+    ? `<select name="status">${recruiterStageOptions.map(stage => `<option${stage === candidate.status ? ' selected' : ''}>${stage}</option>`).join('')}</select>`
+    : `<span class="status-pill ${statusClass(candidate.status)}">${escapeHtml(candidate.status)}</span>`;
+  const adminDecisionActions = currentRole === 'admin'
+    ? `<div class="admin-decision-actions"><p>Final decision · Admin only</p><div><button class="button button-primary" data-admin-decision="Accepted" data-id="${candidate.id}" type="button">Accept</button><button class="button button-secondary admin-decision-reject" data-admin-decision="Rejected" data-id="${candidate.id}" type="button">Reject</button></div></div>`
+    : '';
   const earliestInterview = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const history = (candidate.stage_history || [{ status: candidate.status, changed_at: candidate.applied_at }])
     .map(entry => `<li><strong>${escapeHtml(entry.status)}</strong><span>${escapeHtml(formatDate(entry.changed_at))}</span></li>`).join('');
@@ -1372,9 +1414,11 @@ async function openCandidate(id) {
   const dialog = document.querySelector('#candidate-modal');
   dialog.innerHTML = `<form id="candidate-details-form" data-id="${candidate.id}"><div class="modal-header"><div><p class="eyebrow">CANDIDATE PROFILE</p><h2 id="candidate-modal-title">${escapeHtml(candidate.full_name)}</h2><p class="page-subtitle">${escapeHtml(candidate.internship_title)} · ${escapeHtml(candidate.company)}</p></div><button class="modal-close" type="button" data-close-candidate aria-label="Close">×</button></div>
     <div class="candidate-info-grid"><div><small>EMAIL</small><a href="mailto:${escapeHtml(candidate.email)}">${escapeHtml(candidate.email)}</a></div><div><small>PHONE</small><a href="tel:${escapeHtml(candidate.phone || '')}">${escapeHtml(candidate.phone || 'Not provided')}</a></div><div><small>EDUCATION</small><strong>${escapeHtml(candidate.school)} · ${escapeHtml(candidate.field_of_study)}</strong></div><div><small>RESUME</small>${resume}</div><div><small>RECRUITER RATING</small>${rating}</div></div><div class="resume-preview" hidden></div>
-    <label class="form-field">Application stage${canManageCandidate ? `<select name="status">${applicationStatuses.map(stage => `<option${stage === candidate.status ? ' selected' : ''}>${stage}</option>`).join('')}</select>` : `<span class="status-pill ${statusClass(candidate.status)}">${escapeHtml(candidate.status)}</span>`}</label>
+    <label class="form-field">Application stage${stageControl}</label>
+    ${canManageCandidate ? '<p class="template-hint">Recruiters can advance candidates through review stages. Only admins can accept or reject.</p>' : ''}
     <label class="form-field candidate-notes">Recruiter notes${canManageCandidate ? `<textarea name="notes" rows="3" maxlength="2000">${escapeHtml(candidate.notes || '')}</textarea>` : `<p class="readonly-notes">${escapeHtml(candidate.notes || 'No recruiter notes yet.')}</p>`}</label>
     ${canManageCandidate ? `<div class="candidate-schedule"><label class="form-field">Interview date and time<input name="interview_at" type="datetime-local" min="${earliestInterview}" value="${escapeHtml(candidate.interview_at || '')}"></label><button class="button button-secondary save-candidate" type="submit">Save details</button></div>` : ''}
+    ${adminDecisionActions}
     <div class="history-heading">STAGE HISTORY</div><ol class="stage-history">${history || '<li>No history yet</li>'}</ol></form>`;
   if (!dialog.open) dialog.showModal();
 }
@@ -2022,11 +2066,18 @@ document.querySelector('#application-search').addEventListener('input', loadAppl
 document.querySelector('#application-status-filter').addEventListener('change', loadApplications);
 document.querySelector('#student-role-search').addEventListener('input', renderStudentRoles);
 document.querySelector('#student-work-style-filter').addEventListener('change', renderStudentRoles);
-document.querySelector('#student-study-filter').addEventListener('change', renderStudentRoles);
+document.querySelector('#student-study-filter-options').addEventListener('click', event => {
+  const option = event.target.closest('[data-study-field-option]');
+  if (!option) return;
+  selectedStudentStudyField = option.dataset.studyFieldOption;
+  document.querySelector('#student-study-filter-menu').open = false;
+  renderStudentRoles();
+});
 document.querySelector('#clear-student-role-filters').addEventListener('click', () => {
   document.querySelector('#student-role-search').value = '';
   document.querySelector('#student-work-style-filter').value = '';
-  document.querySelector('#student-study-filter').value = '';
+  selectedStudentStudyField = '';
+  document.querySelector('#student-study-filter-menu').open = false;
   renderStudentRoles();
   document.querySelector('#student-role-search').focus();
 });
@@ -2045,6 +2096,7 @@ document.querySelector('#apply-bulk-stage').addEventListener('click', async () =
   const ids = [...selectedCandidateIds];
   if (currentRole !== 'recruiter') return notify('Bulk stage updates are available to recruiters.', true);
   if (!ids.length || !stage) return notify('Select candidates and choose a stage first.', true);
+  if (!['Under review', 'Interview'].includes(stage)) return notify('Recruiters can only advance candidates through review stages.', true);
   if (stage === 'Interview') return notify('Schedule interviews one candidate at a time from their profile.', true);
   try {
     for (const id of ids) {
@@ -2184,7 +2236,8 @@ document.querySelector('#candidate-modal').addEventListener('submit', async even
   const form = event.target;
   const id = form.dataset.id;
   const candidate = demoApplications.find(application => application.id === Number(id));
-  const nextStatus = form.elements.namedItem('status').value;
+  const statusField = form.elements.namedItem('status');
+  const nextStatus = statusField ? statusField.value : candidate.status;
   const interviewAt = form.elements.namedItem('interview_at').value;
   if (nextStatus === 'Interview' && !interviewAt) {
     return notify('Choose an interview date and time before moving the candidate to Interview.', true);
@@ -2226,6 +2279,9 @@ async function changeCandidateStatus(id, status) {
   if (!candidate || !visibleApplications().some(application => application.id === candidate.id)) {
     return notify('This candidate is not assigned to your pipeline.', true);
   }
+  if (currentRole !== 'recruiter' || ['Accepted', 'Rejected'].includes(status)) {
+    return notify('Recruiters can advance candidates through review stages; only admins can accept or reject.', true);
+  }
   if (status === 'Interview') {
     await openCandidate(id);
     document.querySelector('#candidate-details-form select[name="status"]').value = 'Interview';
@@ -2244,7 +2300,7 @@ document.addEventListener('click', async event => {
   const removeRecruiterButton = event.target.closest('.remove-recruiter');
   const candidateButton = event.target.closest('.candidate-open');
   const advanceButton = event.target.closest('.advance-candidate');
-  const rejectButton = event.target.closest('.reject-candidate');
+  const adminDecisionButton = event.target.closest('[data-admin-decision]');
   const applyButton = event.target.closest('.apply-role');
   const resumeButton = event.target.closest('.open-resume');
   const previewResumeButton = event.target.closest('.preview-resume');
@@ -2269,13 +2325,24 @@ document.addEventListener('click', async event => {
       notify('Recruiter removed and their assignments cleared.');
     }
     if (candidateButton) await openCandidate(candidateButton.dataset.id);
+    if (adminDecisionButton) {
+      if (currentRole !== 'admin') return notify('Only admins can accept or reject applications.', true);
+      const candidate = demoApplications.find(item => item.id === Number(adminDecisionButton.dataset.id));
+      if (!candidate) return notify('Candidate not found.', true);
+      const decision = adminDecisionButton.dataset.adminDecision;
+      if (!['Accepted', 'Rejected'].includes(decision)) return notify('Choose Accept or Reject.', true);
+      if (!window.confirm(`${decision} ${candidate.full_name}'s application?`)) return;
+      await api(`/api/applications/${candidate.id}/status`, { method: 'PATCH', body: JSON.stringify({ status: decision }) });
+      await Promise.all([loadApplications(), loadDashboard(), loadAnalytics(), loadNotifications()]);
+      notify(`${candidate.full_name} marked ${decision}. The student decision preview is now available.`);
+      await openCandidate(candidate.id);
+    }
     if (advanceButton) {
       const candidate = demoApplications.find(item => item.id === Number(advanceButton.dataset.id));
-      const progression = ['Submitted', 'Under review', 'Interview', 'Accepted'];
+      const progression = ['Submitted', 'Under review', 'Interview'];
       const nextStatus = progression[progression.indexOf(candidate?.status) + 1];
       if (nextStatus) await changeCandidateStatus(candidate.id, nextStatus);
     }
-    if (rejectButton) await changeCandidateStatus(rejectButton.dataset.id, 'Rejected');
     const roleButton = event.target.closest('.public-role-open');
     if (roleButton) openInternshipDetails(roleButton.dataset.id);
     if (applyButton) {
