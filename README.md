@@ -35,6 +35,8 @@ Admin and recruiter accounts are not created through the normal registration pag
 
 The system also uses bcrypt to protect user passwords by saving them as hashed passwords instead of plain text.
 
+On the homepage, students can continue without signing in. Admins and recruiters sign in with their staff account. For local demos only, set `DEMO_AUTH_ENABLED=true` to use the sample passwords in `.env.example` when the app is running without a database. These shared sample passwords are not secure and must not be enabled on Railway or any public deployment; production uses individual staff accounts instead.
+
 ## Applications and Resumes
 
 Applicants need to enter their name, email, school, and field of study. They also need to upload their resume when applying.
