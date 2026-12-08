@@ -12,6 +12,7 @@ const MySQLSessionStore = require('./lib/mysql-session-store');
 const app = express();
 const port = Number(process.env.PORT) || 3000;
 const production = process.env.NODE_ENV === 'production';
+const demoAuthEnabled = !production && process.env.DEMO_AUTH_ENABLED === 'true';
 const sessionSecret = process.env.SESSION_SECRET || (!production ? require('crypto').randomBytes(48).toString('hex') : '');
 if (production && (!sessionSecret || sessionSecret.length < 32)) {
   throw new Error('Set SESSION_SECRET to a random value of at least 32 characters in production.');
@@ -151,6 +152,7 @@ app.use('/api', (request, response, next) => {
     'GET /health',
     'GET /auth/me',
     'POST /auth/login',
+    'POST /auth/demo-login',
     'POST /auth/register',
     'POST /auth/logout',
     'GET /internships',
@@ -164,8 +166,12 @@ app.use('/api', (request, response, next) => {
 app.post('/api/auth/login', asyncRoute(async (request, response) => {
   const email = String(request.body.email || '').trim().toLowerCase();
   const password = String(request.body.password || '');
+  const expectedRole = String(request.body.role || '').trim().toLowerCase();
   if (!email || email.length > 190 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password || password.length > 128) {
     return response.status(400).json({ error: 'Enter a valid email and password.' });
+  }
+  if (expectedRole && !['admin', 'recruiter'].includes(expectedRole)) {
+    return response.status(400).json({ error: 'Choose Admin or Recruiter to sign in.' });
   }
   const [rows] = await pool.execute(`
     SELECT u.id, u.email, u.password_hash, u.role, u.display_name, u.applicant_id, u.recruiter_id,
@@ -177,6 +183,9 @@ app.post('/api/auth/login', asyncRoute(async (request, response) => {
     return response.status(401).json({ error: 'Email or password is incorrect.' });
   }
   const user = rows[0];
+  if (expectedRole && user.role !== expectedRole) {
+    return response.status(401).json({ error: 'This account does not match the selected role.' });
+  }
   await regenerateSession(request);
   request.session.user = {
     id: user.id,
@@ -190,6 +199,34 @@ app.post('/api/auth/login', asyncRoute(async (request, response) => {
   };
   response.json({ user: request.session.user });
 }));
+
+if (demoAuthEnabled) {
+  app.post('/api/auth/demo-login', (request, response) => {
+    const role = String(request.body.role || '').trim().toLowerCase();
+    const password = String(request.body.password || '');
+    if (!['admin', 'recruiter'].includes(role) || !password || password.length > 128) {
+      return response.status(400).json({ error: 'Choose a staff role and enter its demo password.' });
+    }
+    const expectedPassword = role === 'admin'
+      ? process.env.DEMO_ADMIN_PASSWORD || 'admin123'
+      : process.env.DEMO_RECRUITER_PASSWORD || 'recruiter123';
+    if (password !== expectedPassword) {
+      return response.status(401).json({ error: 'The demo password is incorrect.' });
+    }
+    response.json({
+      user: {
+        id: 0,
+        email: `${role}@demo.local`,
+        role,
+        display_name: role === 'admin' ? 'Admin Demo' : 'Recruiter Demo',
+        applicant_id: null,
+        recruiter_id: role === 'recruiter' ? 'r1' : null,
+        school: '',
+        field_of_study: ''
+      }
+    });
+  });
+}
 
 app.post('/api/auth/register', asyncRoute(async (request, response) => {
   const fullName = String(request.body.full_name || '').trim();
