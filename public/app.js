@@ -2103,7 +2103,7 @@ document.querySelector('#apply-bulk-stage').addEventListener('click', async () =
       await api(`/api/applications/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status: stage }) });
     }
     selectedCandidateIds.clear();
-    await Promise.all([loadApplications(), loadDashboard(), loadAnalytics(), loadNotifications()]);
+    await Promise.all([loadApplications(), loadDashboard(), loadAnalytics()]);
     notify(`${ids.length} candidates moved to ${stage}.`);
   } catch (error) {
     await loadApplications();
@@ -2259,7 +2259,7 @@ document.querySelector('#candidate-modal').addEventListener('submit', async even
     }
     persistPreviewData();
     notify('Candidate details saved.');
-    await Promise.all([loadApplications(), loadDashboard(), loadNotifications(), loadAnalytics()]);
+    await Promise.all([loadApplications(), loadDashboard(), loadAnalytics()]);
     await openCandidate(id);
   } catch (error) { notify(error.message, true); }
 });
@@ -2290,7 +2290,7 @@ async function changeCandidateStatus(id, status) {
     return;
   }
   await api(`/api/applications/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
-  await Promise.all([loadApplications(), loadDashboard(), loadAnalytics(), loadNotifications()]);
+  await Promise.all([loadApplications(), loadDashboard(), loadAnalytics()]);
   notify(`${candidate.full_name} moved to ${status}.`);
 }
 
@@ -2406,7 +2406,8 @@ document.addEventListener('change', async event => {
     notify(applicationSelect && ['Accepted', 'Rejected'].includes(select.value)
       ? 'Status updated. A decision preview will appear in the student inbox.'
       : 'Status updated.');
-    const refresh = [loadDashboard(), loadNotifications(), loadAnalytics()];
+    const refresh = [loadDashboard(), loadAnalytics()];
+    if (currentRole === 'admin') refresh.push(loadNotifications());
     if (applicationSelect) refresh.push(loadApplications());
     if (internshipSelect) refresh.push(loadInternships());
     await Promise.all(refresh);
