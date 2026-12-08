@@ -824,3 +824,19 @@ h1{font-weight:650;letter-spacing:0}
   font-weight:600;
 }
 .metric-value{font-weight:650}
+
+.role-chooser{position:fixed;inset:0;z-index:50;display:grid;align-content:center;justify-items:center;padding:24px;overflow:auto;background:radial-gradient(circle at 78% 20%,#eee6f4 0,transparent 32%),linear-gradient(145deg,#fbfafc,#f5f1f8);text-align:center}
+.role-chooser[hidden]{display:none}
+.role-choice-grid{display:grid;width:min(940px,100%);grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px}
+.role-choice-card{display:grid;min-height:210px;justify-items:start;padding:24px;border:1px solid #e1dce6;border-radius:16px;background:rgba(255,255,255,.92);color:#62566a;text-align:left;cursor:pointer;box-shadow:0 12px 35px rgba(69,54,78,.08)}
+.role-choice-card:hover{border-color:#bdaacd;transform:translateY(-2px)}
+.role-choice-card strong{margin:18px 0 5px;color:#493e51;font-size:18px}
+.role-choice-card>span:not(.device-choice-icon):not(.device-choice-action){font-size:12px;line-height:1.55}
+.role-choice-card:focus-visible{outline:2px solid #765889;outline-offset:3px}
+@media(max-width:760px){
+  .role-chooser{align-content:start;padding:44px 18px 24px}
+  .role-chooser .device-chooser-brand{width:min(340px,84vw);margin-bottom:20px}
+  .role-chooser .device-chooser-copy h1{font-size:34px}
+  .role-choice-grid{grid-template-columns:1fr;max-width:420px;margin-top:24px}
+  .role-choice-card{min-height:145px}
+}
