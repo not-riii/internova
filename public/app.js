@@ -32,6 +32,7 @@ const modal = document.querySelector('#internship-modal');
 const internshipForm = document.querySelector('#internship-form');
 let toastTimeout;
 let demoMode = false;
+let staffPasswordLoginEnabled = false;
 let authUser = null;
 let studentInternships = [];
 const brandIntroCooldownMs = 5 * 60 * 1000;
@@ -611,12 +612,15 @@ function setAuthMode(role) {
   form.reset();
   form.elements.namedItem('role').value = role;
   const emailField = document.querySelector('#login-email-field');
-  emailField.hidden = demoMode;
-  emailField.querySelector('input').required = !demoMode;
+  const passwordOnlyLogin = demoMode || staffPasswordLoginEnabled;
+  emailField.hidden = passwordOnlyLogin;
+  emailField.querySelector('input').required = !passwordOnlyLogin;
   document.querySelector('#auth-modal-title').textContent = `${role === 'admin' ? 'Admin' : 'Recruiter'} sign in`;
   document.querySelector('#login-hint').textContent = demoMode
     ? 'Local demo only: enter the shared password for this role.'
-    : 'Sign in with your individual staff account.';
+    : staffPasswordLoginEnabled
+      ? 'Enter the shared password for this staff role.'
+      : 'Sign in with your individual staff account.';
 }
 
 async function completeAuthentication(user) {
@@ -1807,7 +1811,12 @@ document.querySelector('#login-form').addEventListener('submit', async event => 
   try {
     const result = demoMode
       ? await demoLogin(values.role, values.password)
-      : await api('/api/auth/login', { method: 'POST', body: JSON.stringify(values) });
+      : staffPasswordLoginEnabled
+        ? await api('/api/auth/staff-password-login', {
+          method: 'POST',
+          body: JSON.stringify({ role: values.role, password: values.password })
+        })
+        : await api('/api/auth/login', { method: 'POST', body: JSON.stringify(values) });
     form.reset();
     await completeAuthentication(result.user);
   } catch (error) {
@@ -2390,8 +2399,9 @@ async function start() {
   updateConnection(false, 'Local storage');
   try {
     try {
-      await api('/api/health');
+      const health = await api('/api/health');
       demoMode = false;
+      staffPasswordLoginEnabled = health.staffPasswordLogin === true;
       document.querySelector('#preview-banner').hidden = true;
       try {
         const result = await api('/api/auth/me');
