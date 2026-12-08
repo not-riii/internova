@@ -28,14 +28,16 @@ Once the server is running, open your browser and go to `http://localhost:3000`.
 There are three types of users in the system:
 
 - **Applicant** - Can submit an internship application without making an account. They will receive a tracking code after submitting.
-- **Recruiter** - Can view the applicants that are assigned to their internships.
-- **Admin** - Can manage the system and access the admin features.
+- **Recruiter** - Can view applicants assigned to their internships and advance them through review and interview stages.
+- **Admin** - Can manage the system and make final application decisions, accepting or rejecting candidates.
 
 Admin and recruiter accounts are not created through the normal registration page. They are created using the `npm run create-account` command.
 
 The system also uses bcrypt to protect user passwords by saving them as hashed passwords instead of plain text.
 
-On the homepage, students can continue without signing in. Admins and recruiters sign in with their staff account. For local demos only, set `DEMO_AUTH_ENABLED=true` to use the sample passwords in `.env.example` when the app is running without a database. These shared sample passwords are not secure and must not be enabled on Railway or any public deployment; production uses individual staff accounts instead.
+On the homepage, students can continue without signing in. Admins and recruiters normally sign in with individual staff accounts. For a local demo without a database, set `DEMO_AUTH_ENABLED=true` to use the sample passwords in `.env.example`.
+
+For a Railway deployment that needs password-only staff sign-in, set `STAFF_PASSWORD_LOGIN_ENABLED=true`, then set distinct `STAFF_ADMIN_PASSWORD` and `STAFF_RECRUITER_PASSWORD` values of at least 16 characters in Railway's Variables. Set `STAFF_RECRUITER_ID` to the recruiter record that should be used for the shared recruiter login (defaults to `r1`). Do not use the sample demo passwords in production. Shared passwords allow anyone who knows them to act as that staff role; use unique, private passwords and rotate them if exposed. Sign-in is temporarily rate-limited after repeated incorrect attempts.
 
 ## Applications and Resumes
 
