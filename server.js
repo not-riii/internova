@@ -539,9 +539,21 @@ app.patch('/api/applications/:id/status', asyncRoute(async (request, response) =
     return response.status(400).json({ error: 'Choose a valid application status.' });
   }
   if (!await userCanAccessApplication(request.session.user, request.params.id)) return response.status(404).json({ error: 'Application not found.' });
-  const [rows] = await pool.execute('SELECT id FROM applications WHERE id = ?', [request.params.id]);
+  const [rows] = await pool.execute('SELECT id, status FROM applications WHERE id = ?', [request.params.id]);
   if (!rows.length) return response.status(404).json({ error: 'Application not found.' });
-  const [result] = await pool.execute('UPDATE applications SET status = ? WHERE id = ?', [status, request.params.id]);
+  if (request.session.user.role === 'recruiter') {
+    if (['Accepted', 'Rejected'].includes(status)) {
+      return response.status(403).json({ error: 'Only admins can accept or reject applications.' });
+    }
+    const recruiterStages = ['Submitted', 'Under review', 'Interview'];
+    const currentStage = recruiterStages.indexOf(rows[0].status);
+    const nextStage = recruiterStages.indexOf(status);
+    if (currentStage < 0 || nextStage < currentStage) {
+      return response.status(403).json({ error: 'Recruiters can only advance candidates through review stages.' });
+    }
+  }
+  if (rows[0].status === status) return response.json({ message: 'Application status is unchanged.' });
+  await pool.execute('UPDATE applications SET status = ? WHERE id = ?', [status, request.params.id]);
   await pool.execute('INSERT INTO application_stage_history (application_id, status) VALUES (?, ?)', [request.params.id, status]);
   response.json({ message: 'Application status updated.' });
 }));
