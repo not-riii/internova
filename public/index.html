@@ -34,7 +34,38 @@
       </button>
     </div>
   </section>
-  <div class="app-shell">
+  <section class="role-chooser" id="role-chooser" aria-labelledby="role-chooser-title" hidden>
+    <div class="device-chooser-brand">
+      <img class="device-chooser-wordmark" src="images/internova-wordmark.png" alt="Internova — Internship Management System">
+      <img class="device-chooser-tagline" src="images/internova-tagline.png" alt="">
+    </div>
+    <div class="device-chooser-copy">
+      <p class="eyebrow">WELCOME TO INTERNOVA</p>
+      <h1 id="role-chooser-title">How would you like to continue?</h1>
+      <p>Choose your role to get started.</p>
+    </div>
+    <div class="role-choice-grid" role="group" aria-label="Choose your role">
+      <button class="role-choice-card" type="button" data-choose-role="student">
+        <span class="device-choice-icon" aria-hidden="true">⌕</span>
+        <strong>I'm a student</strong>
+        <span>Browse internships and apply without an account</span>
+        <span class="device-choice-action">Continue as student →</span>
+      </button>
+      <button class="role-choice-card" type="button" data-choose-role="recruiter">
+        <span class="device-choice-icon" aria-hidden="true">♧</span>
+        <strong>I'm a recruiter</strong>
+        <span>Sign in to manage your assigned candidates</span>
+        <span class="device-choice-action">Recruiter sign in →</span>
+      </button>
+      <button class="role-choice-card" type="button" data-choose-role="admin">
+        <span class="device-choice-icon" aria-hidden="true">◫</span>
+        <strong>I'm an admin</strong>
+        <span>Sign in to manage the internship program</span>
+        <span class="device-choice-action">Admin sign in →</span>
+      </button>
+    </div>
+  </section>
+  <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar" aria-label="Main navigation">
       <a class="brand" href="#overview" aria-label="Internova home"><img class="brand-logo-image" src="images/internova-logo.png" alt=""><span class="brand-name">internova</span></a>
       <div class="workspace-label">WORKSPACE</div>
@@ -56,6 +87,7 @@
 
     <main class="main-area">
       <header class="topbar"><div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><strong id="breadcrumb-current">Overview</strong></div><div class="topbar-actions"><span class="connection-state" id="connection-state"><span class="connection-dot"></span><span>Checking database</span></span><label class="role-preview-label">Open workspace<select id="role-switcher" aria-label="Open workspace"><option value="admin">Admin</option><option value="recruiter">Recruiter</option><option value="student">Student</option></select></label><label class="role-preview-label" id="recruiter-preview-wrap" hidden>Recruiter<select id="recruiter-switcher" aria-label="Choose recruiter"></select></label><button class="button button-secondary session-action" id="session-action" type="button" hidden>Sign in</button><span class="topbar-divider"></span><button class="mobile-preview-button" id="open-device-chooser" type="button" aria-label="Change mobile or computer view"><span aria-hidden="true">▣</span><span>Change view</span></button><button class="help-button" type="button" aria-label="Help">?</button><div class="avatar avatar-small">YC</div></div></header>
+      <div class="preview-banner" id="preview-banner" hidden><span class="preview-banner-icon" aria-hidden="true">◈</span><span><strong>Local demo mode.</strong> Changes are saved only in this browser and are not sent to the database.</span></div>
       <section class="content-wrap">
         <section class="view-panel" id="view-overview" aria-labelledby="page-title">
           <div class="page-heading"><div><p class="eyebrow" id="overview-eyebrow">PROGRAM MANAGEMENT</p><h1 id="page-title">Hi, Yahn</h1><p class="page-subtitle" id="overview-subtitle">Open roles, applications, and who is covering them.</p></div><div class="overview-ph-clock" id="overview-ph-clock" aria-label="Current date and time in the Philippines"><div class="ph-calendar-badge"><span id="ph-calendar-weekday">SAT</span><strong id="ph-calendar-day">17</strong></div><div class="ph-clock-copy"><strong id="ph-calendar-date">Saturday, October 17, 2026</strong><span>Philippines time · <time id="ph-clock-time">1:04 AM</time></span></div></div><button class="button button-primary" id="new-internship-button" data-open-internship type="button"><span class="button-plus">+</span> New internship</button></div>
@@ -250,8 +282,8 @@
   <dialog class="modal tracking-code-dialog" id="application-tracking-dialog" aria-labelledby="tracking-code-title"><div class="tracking-code-content"><div class="modal-header"><div><p class="eyebrow">APPLICATION SUBMITTED</p><h2 id="tracking-code-title">Save your tracking code</h2></div><button class="modal-close" type="button" data-close-tracking aria-label="Close">×</button></div><p>Keep this code private. You’ll need it to check your decision preview later. It cannot be recovered if lost.</p><code id="application-tracking-code"></code><div class="modal-actions"><button class="button button-secondary" id="copy-application-tracking-code" type="button">Copy code</button><button class="button button-primary" type="button" data-close-tracking>I saved my code</button></div></div></dialog>
   <dialog class="modal auth-modal" id="auth-modal" aria-labelledby="auth-modal-title">
     <div class="modal-header"><div><p class="eyebrow">STAFF ACCESS</p><h2 id="auth-modal-title">Staff sign in</h2></div><button class="modal-close" type="button" data-close-auth aria-label="Close">×</button></div>
-    <p class="template-hint">Applicants do not need an account. Admins and recruiters sign in here.</p>
-    <form id="login-form"><div class="form-grid"><label class="form-field form-wide">Email<input name="email" type="email" autocomplete="email" required maxlength="190"></label><label class="form-field form-wide">Password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label></div><div class="modal-actions"><button class="button button-primary" type="submit">Sign in</button></div></form>
+    <p class="template-hint" id="login-hint">Sign in with your staff account.</p>
+    <form id="login-form"><input name="role" type="hidden"><div class="form-grid"><label class="form-field form-wide" id="login-email-field">Email<input name="email" type="email" autocomplete="username" maxlength="190"></label><label class="form-field form-wide">Password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label></div><div class="modal-actions"><button class="button button-primary" type="submit">Sign in</button></div></form>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
