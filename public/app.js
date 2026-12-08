@@ -1355,6 +1355,7 @@ async function loadActivity() {
 }
 
 async function loadNotifications() {
+  if (currentRole !== 'admin') return;
   const notifications = await api('/api/notifications');
   document.querySelector('#nav-notification-count').textContent = notifications.length;
   document.querySelector('#notification-list').innerHTML = notifications.length ? notifications.map(item => {
@@ -1626,7 +1627,7 @@ function switchView(view) {
   const allowedViews = currentRole === 'admin'
     ? ['overview', 'internships', 'team', 'activity', 'applications', 'notifications', 'settings']
     : currentRole === 'recruiter'
-      ? ['overview', 'internships', 'applications', 'notifications', 'settings']
+      ? ['overview', 'internships', 'applications', 'settings']
       : ['student', 'student-inbox'];
   if (!allowedViews.includes(view)) view = currentRole === 'student' ? 'student' : 'overview';
   document.querySelectorAll('.view-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== `view-${view}`));
