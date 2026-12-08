@@ -1,7 +1,7 @@
 require('dotenv').config();
 
 const bcrypt = require('bcryptjs');
-const { createHash, randomBytes } = require('crypto');
+const { createHash, randomBytes, timingSafeEqual } = require('crypto');
 const express = require('express');
 const session = require('express-session');
 const multer = require('multer');
@@ -13,7 +13,21 @@ const app = express();
 const port = Number(process.env.PORT) || 3000;
 const production = process.env.NODE_ENV === 'production';
 const demoAuthEnabled = !production && process.env.DEMO_AUTH_ENABLED === 'true';
+const staffPasswordLoginEnabled = process.env.STAFF_PASSWORD_LOGIN_ENABLED === 'true';
+const staffAdminPassword = process.env.STAFF_ADMIN_PASSWORD || '';
+const staffRecruiterPassword = process.env.STAFF_RECRUITER_PASSWORD || '';
+const staffRecruiterId = process.env.STAFF_RECRUITER_ID || 'r1';
+const staffPasswordLoginAttempts = new Map();
+const staffPasswordLoginWindowMs = 15 * 60 * 1000;
+const staffPasswordLoginMaxAttempts = 5;
 const sessionSecret = process.env.SESSION_SECRET || (!production ? require('crypto').randomBytes(48).toString('hex') : '');
+if (staffPasswordLoginEnabled && (
+  staffAdminPassword.length < 16
+  || staffRecruiterPassword.length < 16
+  || staffAdminPassword === staffRecruiterPassword
+)) {
+  throw new Error('Set distinct STAFF_ADMIN_PASSWORD and STAFF_RECRUITER_PASSWORD values of at least 16 characters.');
+}
 if (production && (!sessionSecret || sessionSecret.length < 32)) {
   throw new Error('Set SESSION_SECRET to a random value of at least 32 characters in production.');
 }
@@ -71,6 +85,40 @@ function regenerateSession(request) {
   return new Promise((resolve, reject) => {
     request.session.regenerate(error => error ? reject(error) : resolve());
   });
+}
+
+function staffPasswordLoginThrottle(request, response, next) {
+  const now = Date.now();
+  for (const [ip, attempts] of staffPasswordLoginAttempts) {
+    const expiresAt = attempts.lockedUntil || attempts.windowStartedAt + staffPasswordLoginWindowMs;
+    if (expiresAt <= now) {
+      staffPasswordLoginAttempts.delete(ip);
+    }
+  }
+  const attempts = staffPasswordLoginAttempts.get(request.ip);
+  if (attempts?.lockedUntil > now) {
+    return response.status(429).json({ error: 'Too many sign-in attempts. Try again in 15 minutes.' });
+  }
+  next();
+}
+
+function recordStaffPasswordLoginFailure(ip) {
+  const now = Date.now();
+  const current = staffPasswordLoginAttempts.get(ip);
+  const attempts = !current || now - current.windowStartedAt >= staffPasswordLoginWindowMs
+    ? { windowStartedAt: now, count: 0 }
+    : current;
+  attempts.count += 1;
+  if (attempts.count >= staffPasswordLoginMaxAttempts) {
+    attempts.lockedUntil = now + staffPasswordLoginWindowMs;
+  }
+  staffPasswordLoginAttempts.set(ip, attempts);
+}
+
+function matchesConfiguredPassword(supplied, expected) {
+  const suppliedBytes = Buffer.from(supplied);
+  const expectedBytes = Buffer.from(expected);
+  return suppliedBytes.length === expectedBytes.length && timingSafeEqual(suppliedBytes, expectedBytes);
 }
 
 const allowedStudyFields = [
@@ -144,7 +192,11 @@ function sendDatabaseError(response, error) {
 
 app.get('/api/health', asyncRoute(async (_request, response) => {
   await pool.query('SELECT 1 FROM application_tracking_codes LIMIT 0');
-  response.json({ status: 'ok', database: 'connected' });
+  response.json({
+    status: 'ok',
+    database: 'connected',
+    staffPasswordLogin: staffPasswordLoginEnabled
+  });
 }));
 
 app.use('/api', (request, response, next) => {
@@ -153,6 +205,7 @@ app.use('/api', (request, response, next) => {
     'GET /auth/me',
     'POST /auth/login',
     'POST /auth/demo-login',
+    'POST /auth/staff-password-login',
     'POST /auth/register',
     'POST /auth/logout',
     'GET /internships',
@@ -197,6 +250,52 @@ app.post('/api/auth/login', asyncRoute(async (request, response) => {
     school: user.school || '',
     field_of_study: user.field_of_study || ''
   };
+  response.json({ user: request.session.user });
+}));
+
+app.post('/api/auth/staff-password-login', staffPasswordLoginThrottle, asyncRoute(async (request, response) => {
+  if (!staffPasswordLoginEnabled) {
+    return response.status(404).json({ error: 'Password-only staff sign-in is not enabled.' });
+  }
+  const role = String(request.body.role || '').trim().toLowerCase();
+  const password = String(request.body.password || '');
+  if (!['admin', 'recruiter'].includes(role) || !password || password.length > 128) {
+    return response.status(400).json({ error: 'Choose a staff role and enter its password.' });
+  }
+  const expectedPassword = role === 'admin' ? staffAdminPassword : staffRecruiterPassword;
+  if (!matchesConfiguredPassword(password, expectedPassword)) {
+    recordStaffPasswordLoginFailure(request.ip);
+    return response.status(401).json({ error: 'The password is incorrect.' });
+  }
+
+  let user = {
+    id: 0,
+    email: 'admin@staff.local',
+    role,
+    display_name: 'Admin',
+    applicant_id: null,
+    recruiter_id: null,
+    school: '',
+    field_of_study: ''
+  };
+  if (role === 'recruiter') {
+    const [recruiters] = await pool.execute(
+      'SELECT id, name, email FROM recruiters WHERE id = ? LIMIT 1',
+      [staffRecruiterId]
+    );
+    if (!recruiters.length) {
+      return response.status(503).json({ error: 'The configured recruiter account is missing from the database.' });
+    }
+    user = {
+      ...user,
+      email: recruiters[0].email,
+      display_name: recruiters[0].name,
+      recruiter_id: recruiters[0].id
+    };
+  }
+  await regenerateSession(request);
+  request.session.user = user;
+  staffPasswordLoginAttempts.delete(request.ip);
   response.json({ user: request.session.user });
 }));
 
