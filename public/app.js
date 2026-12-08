@@ -67,6 +67,7 @@ const addRecruiterOptionValue = '__add_new__';
 let demoRecruiters = recruiterDirectory.map(recruiter => ({ ...recruiter }));
 let activityLog = [];
 let currentRole = 'student';
+let pendingLoginRole = '';
 let currentRecruiterId = 'r1';
 let sortState = { key: '', direction: 1 };
 let editingInternshipId = null;
@@ -585,6 +586,18 @@ function enterWorkspace(role) {
   }
 }
 
+function showRoleChooser() {
+  document.querySelector('#app-shell').hidden = true;
+  document.querySelector('#device-chooser').hidden = true;
+  document.querySelector('#role-chooser').hidden = false;
+}
+
+function showWorkspace() {
+  document.querySelector('#device-chooser').hidden = true;
+  document.querySelector('#role-chooser').hidden = true;
+  document.querySelector('#app-shell').hidden = false;
+}
+
 function notify(message, isError = false) {
   clearTimeout(toastTimeout);
   toast.textContent = message;
@@ -593,15 +606,26 @@ function notify(message, isError = false) {
   toastTimeout = setTimeout(() => toast.classList.remove('visible'), 3200);
 }
 
-function setAuthMode() {
-  document.querySelector('#auth-modal-title').textContent = 'Staff sign in';
+function setAuthMode(role) {
+  const form = document.querySelector('#login-form');
+  form.reset();
+  form.elements.namedItem('role').value = role;
+  const emailField = document.querySelector('#login-email-field');
+  emailField.hidden = demoMode;
+  emailField.querySelector('input').required = !demoMode;
+  document.querySelector('#auth-modal-title').textContent = `${role === 'admin' ? 'Admin' : 'Recruiter'} sign in`;
+  document.querySelector('#login-hint').textContent = demoMode
+    ? 'Local demo only: enter the shared password for this role.'
+    : 'Sign in with your individual staff account.';
 }
 
 async function completeAuthentication(user) {
+  pendingLoginRole = '';
   authUser = user;
   currentRole = user.role;
   if (user.recruiter_id) currentRecruiterId = user.recruiter_id;
   document.querySelector('#auth-modal').close();
+  showWorkspace();
   applyRole(user.role);
   notify(`Signed in as ${user.display_name}.`);
   if (user.role === 'admin') await loadNotifications();
@@ -619,6 +643,20 @@ async function api(path, options = {}) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || 'Something went wrong.');
+  return data;
+}
+
+async function demoLogin(role, password) {
+  const response = await fetch('/api/auth/demo-login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ role, password })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || 'Shared demo sign-in is available only through the local Node server.');
+  }
   return data;
 }
 
@@ -1380,10 +1418,10 @@ function applyRole(role) {
   document.querySelector('#sidebar-user-role').textContent = demoMode
     ? `${role[0].toUpperCase()}${role.slice(1)} preview`
     : authUser ? `${role[0].toUpperCase()}${role.slice(1)} account` : 'Browse opportunities';
-  document.querySelector('#role-switcher').hidden = !demoMode;
-  document.querySelector('.role-preview-label').hidden = !demoMode;
-  document.querySelector('#session-action').hidden = demoMode;
-  document.querySelector('#session-action').textContent = authUser ? 'Sign out' : role === 'student' ? 'Staff sign in' : 'Sign in';
+  document.querySelector('#role-switcher').hidden = true;
+  document.querySelector('.role-preview-label').hidden = true;
+  document.querySelector('#session-action').hidden = false;
+  document.querySelector('#session-action').textContent = authUser ? 'Sign out' : 'Choose role';
   document.querySelector('#page-title').textContent = role === 'recruiter'
     ? 'My list'
     : `Hi, ${displayName.split(/\s+/)[0]}`;
@@ -1718,24 +1756,33 @@ document.querySelector('#internship-details-modal').addEventListener('click', ev
   if (event.target === event.currentTarget || event.target.closest('[data-close-internship-details]')) event.currentTarget.close();
 });
 document.querySelector('#role-switcher').addEventListener('change', event => {
-  if (!demoMode) {
-    event.currentTarget.value = currentRole;
+  event.currentTarget.value = currentRole;
+});
+document.querySelectorAll('[data-choose-role]').forEach(button => button.addEventListener('click', () => {
+  const role = button.dataset.chooseRole;
+  if (role === 'student') {
+    showWorkspace();
+    currentRole = 'student';
+    applyRole('student');
+    loadStudentRoles().catch(error => notify(error.message, true));
     return;
   }
-  enterWorkspace(event.target.value);
-});
+  pendingLoginRole = role;
+  setAuthMode(role);
+  document.querySelector('#auth-modal').showModal();
+}));
 document.querySelector('#session-action').addEventListener('click', async () => {
   if (!authUser) {
-    setAuthMode();
-    document.querySelector('#auth-modal').showModal();
+    showRoleChooser();
     return;
   }
   try {
-    await api('/api/auth/logout', { method: 'POST' });
+    if (!demoMode) await api('/api/auth/logout', { method: 'POST' });
     authUser = null;
     demoApplications = [];
     currentRole = 'student';
-    applyRole('student');
+    pendingLoginRole = '';
+    showRoleChooser();
     notify('You have signed out.');
   } catch (error) {
     notify(error.message, true);
@@ -1747,14 +1794,20 @@ document.querySelectorAll('[data-close-auth]').forEach(button => button.addEvent
 document.querySelector('#auth-modal').addEventListener('click', event => {
   if (event.target === event.currentTarget) event.currentTarget.close();
 });
+document.querySelector('#auth-modal').addEventListener('close', () => {
+  if (!pendingLoginRole) return;
+  pendingLoginRole = '';
+  document.querySelector('#login-form').reset();
+  showRoleChooser();
+});
 document.querySelector('#login-form').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;
+  const values = Object.fromEntries(new FormData(form).entries());
   try {
-    const result = await api('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(Object.fromEntries(new FormData(form).entries()))
-    });
+    const result = demoMode
+      ? await demoLogin(values.role, values.password)
+      : await api('/api/auth/login', { method: 'POST', body: JSON.stringify(values) });
     form.reset();
     await completeAuthentication(result.user);
   } catch (error) {
@@ -2308,6 +2361,8 @@ function applyDeviceView(view) {
 
 function chooseDeviceView(view) {
   applyDeviceView(view);
+  if (authUser) showWorkspace();
+  else showRoleChooser();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -2357,12 +2412,21 @@ async function start() {
     updatePhilippinesClock();
     setInterval(updatePhilippinesClock, 30_000);
     document.querySelector('#role-switcher').value = currentRole;
-    applyRole(currentRole);
+    if (authUser) {
+      if (savedDeviceView) showWorkspace();
+      applyRole(currentRole);
+    } else if (savedDeviceView) {
+      showRoleChooser();
+    } else {
+      document.querySelector('#role-chooser').hidden = true;
+      document.querySelector('#app-shell').hidden = true;
+      document.querySelector('#device-chooser').hidden = false;
+    }
     updateConnection(!demoMode, demoMode ? 'Local storage' : 'MySQL connected');
-    if (currentRole === 'student') {
+    if (authUser && currentRole === 'student') {
       await loadStudentRoles();
-      if (authUser) await loadStudentApplications();
-    } else if (currentRole === 'admin') {
+      await loadStudentApplications();
+    } else if (authUser && currentRole === 'admin') {
       await loadNotifications();
     }
   } catch (error) {
